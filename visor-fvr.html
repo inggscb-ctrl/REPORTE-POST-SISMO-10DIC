@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<!-- visor-fvr v1 (Solo lectura sin clave · Contingencia Sísmica M4.3) -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2c59" />
+  <title>Visor Consolidado — Contingencia Sísmica FVR</title>
+  <style>
+    :root {
+      --primario: #0f2c59;
+      --acento: #d4a017;
+      --borde: #cbd5e1;
+      --texto: #0f172a;
+      --suave: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f1f5f9;
+      color: var(--texto);
+      padding-bottom: 30px;
+    }
+    .cintillo {
+      height: 5px;
+      background: linear-gradient(90deg, #facc15 0%, #facc15 33.3%, #1e3a8a 33.3%, #1e3a8a 66.6%, #dc2626 66.6%, #dc2626 100%);
+    }
+    .barra-top {
+      background: var(--primario);
+      color: #ffffff;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .top-identidad {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .top-identidad img {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+    }
+    .barra-top h1 { margin: 0; font-size: 1.05rem; }
+    .barra-top small { display: block; color: #cbd5e1; font-size: 0.78rem; }
+    .badge-lectura {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(212, 160, 23, 0.22);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      font-size: 0.68rem;
+      font-weight: 800;
+      vertical-align: middle;
+      text-transform: uppercase;
+    }
+    .acciones-top { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      font-family: inherit;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-dorado { background: var(--acento); color: #0f172a; }
+    .btn-verde { background: #15803d; color: #ffffff; }
+    .btn-gris { background: #ffffff; color: var(--primario); border: 1px solid #cbd5e1; }
+
+    .wrap { max-width: 1380px; margin: 14px auto 0; padding: 0 14px; }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      margin-bottom: 14px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: #ffffff;
+      border: 1px solid var(--borde);
+      border-top: 4px solid var(--primario);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kpi small { display: block; font-size: 0.72rem; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+    .kpi strong { font-size: 1.45rem; color: var(--texto); }
+    .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .filtros select, .filtros input {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      font-size: 0.84rem;
+      font-family: inherit;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; }
+    th {
+      background: var(--primario);
+      color: #ffffff;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .b-SIN_NOVEDAD { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .b-NOVEDAD_LEVE { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+    .b-DANO_MODERADO { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+    .b-DANO_GRAVE { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .b-urgente { background: #dc2626; color: #ffffff; margin-top: 4px; }
+    .b-ente { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; font-size: 0.66rem; }
+
+    .membrete-impresion {
+      display: none;
+      background: #0f2c59;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border-bottom: 4px solid #d4a017;
+      margin-bottom: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .membrete-impresion img { height: 36px; width: auto; object-fit: contain; }
+
+    @page { size: landscape; margin: 10mm; }
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .barra-top, .filtros, .no-print { display: none !important; }
+      .wrap { max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; padding: 0; border-radius: 0; }
+      .membrete-impresion {
+        display: flex !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .kpis { grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; }
+      .kpi { padding: 6px 8px; }
+      .kpi strong { font-size: 1.1rem; }
+      th { background: #0f2c59 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table { font-size: 0.72rem; }
+      th, td { padding: 5px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cintillo no-print"></div>
+
+  <header class="barra-top no-print">
+    <div class="top-identidad">
+      <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
+      <div>
+        <h1>
+          Cuadro Consolidado — Contingencia Sísmica (Réplica M4.3 · 10 Dic 2026)
+          <span class="badge-lectura">Solo Visualización</span>
+        </h1>
+        <small id="lblUltimaAct">Fundación Venezuela Renace · Actualización en tiempo real</small>
+      </div>
+    </div>
+    <div class="acciones-top">
+      <button type="button" id="btnActualizarDatos" class="btn-gris">Actualizar</button>
+      <button type="button" id="btnExportarCsv" class="btn-verde">Descargar Excel (.csv)</button>
+      <button type="button" id="btnImprimirCuadro" class="btn-dorado">Imprimir / Guardar PDF</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="membrete-impresion">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img src="./logo-fvr-blanco.png" alt="FVR" onerror="this.style.display='none'" />
+        <div>
+          <strong style="font-size:1rem; display:block;">FUNDACIÓN VENEZUELA RENACE</strong>
+          <span style="font-size:0.82rem; font-weight:700; color:#fef08a;">CUADRO CONSOLIDADO DE REPORTES — CONTINGENCIA SÍSMICA (RÉPLICA M4.3 · 10 DIC 2026)</span>
+          <span style="display:block; font-size:0.72rem; color:#e2e8f0;">Obras Contratadas y Entes Adscritos · Seguimiento post-doblete sísmico 24 de junio 2026</span>
+        </div>
+      </div>
+      <div style="text-align:right; font-size:0.74rem; color:#e2e8f0;">
+        <strong style="display:block; color:#fef08a;">Fecha de Corte:</strong>
+        <span id="fechaCorteImpresion">—</span>
+      </div>
+    </div>
+
+    <div id="kpisConsolidado" class="kpis"></div>
+
+    <div class="card">
+      <div class="filtros no-print">
+        <select id="filEstado"><option value="">Todos los Estados</option></select>
+        <select id="filSeveridad">
+          <option value="">Todos los Estatus</option>
+          <option value="SOLO_DANOS">Solo con Novedad / Daños</option>
+          <option value="DANO_GRAVE">Daño Grave / Alerta Estructural</option>
+          <option value="DANO_MODERADO">Daño Moderado / Servicios</option>
+          <option value="NOVEDAD_LEVE">Novedad Leve / Preventiva</option>
+          <option value="SIN_NOVEDAD">Sin Novedad</option>
+        </select>
+        <select id="filReportante">
+          <option value="">Todos los Reportantes</option>
+          <option value="CONTRATISTA">Contratista</option>
+          <option value="INSPECCION">Inspección</option>
+          <option value="ENTE_ADSCRITO">Ente Adscrito</option>
+          <option value="SUPERVISOR_FVR">Supervisor FVR</option>
+        </select>
+        <input id="filBuscar" type="search" placeholder="Buscar obra, ente, empresa, persona u observación..." style="flex:1; min-width:220px;" />
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>N° / Código</th>
+              <th>Estado / Sector</th>
+              <th>Obra / Urbanismo</th>
+              <th>Reporta</th>
+              <th>Situación General</th>
+              <th>Hallazgos / Urgencia</th>
+              <th>Observaciones / Reporte Puntual</th>
+              <th>Fotos</th>
+              <th>Fecha y Hora</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyConsolidado">
+            <tr><td colspan="9">Cargando reportes en vivo...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://mqryfxwjdagifgblrdgl.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_uW7lAiMWS2q78QYNrjJmFw_COcHMJES";
+    const TOKEN_VISOR = "FVR-VISOR-10DIC-2026";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const PRIORIDAD_SEV = { DANO_GRAVE: 1, DANO_MODERADO: 2, NOVEDAD_LEVE: 3, SIN_NOVEDAD: 4 };
+    const LABEL_SEV = {
+      SIN_NOVEDAD: "Sin Novedad",
+      NOVEDAD_LEVE: "Novedad Leve",
+      DANO_MODERADO: "Daño Moderado",
+      DANO_GRAVE: "Daño Grave"
+    };
+    const LABEL_TIPO = {
+      CONTRATISTA: "Contratista",
+      INSPECCION: "Inspección",
+      ENTE_ADSCRITO: "Ente Adscrito",
+      SUPERVISOR_FVR: "Supervisor FVR"
+    };
+
+    let reportes = [];
+
+    function escaparHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatearFecha(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("es-VE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function cargarReportes(silencioso = false) {
+      const tbody = document.getElementById("tbodyConsolidado");
+      if (!silencioso) {
+        tbody.innerHTML = `<tr><td colspan="9">Actualizando cuadro consolidado...</td></tr>`;
+      }
+
+      const { data, error } = await supabase.rpc("obtener_consolidado_sismo_visor", {
+        p_token: TOKEN_VISOR
+      });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:#dc2626;">Error cargando visor: ${escaparHtml(error.message)}</td></tr>`;
+        return;
+      }
+
+      reportes = (data || []).sort((a, b) => {
+        const pa = PRIORIDAD_SEV[a.estatus_general] || 9;
+        const pb = PRIORIDAD_SEV[b.estatus_general] || 9;
+        if (pa !== pb) return pa - pb;
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+
+      const estados = [...new Set(reportes.map((r) => r.estado_geografico).filter(Boolean))].sort();
+      const selEst = document.getElementById("filEstado");
+      const prev = selEst.value;
+      selEst.innerHTML = `<option value="">Todos los Estados (${estados.length})</option>` +
+        estados.map((e) => `<option value="${escaparHtml(e)}">${escaparHtml(e)}</option>`).join("");
+      if (prev && estados.includes(prev)) selEst.value = prev;
+
+      const ahoraTxt = new Date().toLocaleString("es-VE");
+      document.getElementById("fechaCorteImpresion").textContent = ahoraTxt;
+      document.getElementById("lblUltimaAct").textContent = `Fundación Venezuela Renace · Última actualización: ${ahoraTxt} (auto-actualiza cada 60 s)`;
+      renderizarTabla();
+    }
+
+    function obtenerFiltrados() {
+      const fEst = document.getElementById("filEstado").value;
+      const fSev = document.getElementById("filSeveridad").value;
+      const fRep = document.getElementById("filReportante").value;
+      const q = document.getElementById("filBuscar").value.toLowerCase().trim();
+
+      return reportes.filter((r) => {
+        if (fEst && r.estado_geografico !== fEst) return false;
+        if (fSev === "SOLO_DANOS" && r.estatus_general === "SIN_NOVEDAD") return false;
+        if (fSev && fSev !== "SOLO_DANOS" && r.estatus_general !== fSev) return false;
+        if (fRep && r.tipo_reportante !== fRep) return false;
+        if (q) {
+          const blob = `${r.codigo_reporte} ${r.estado_geografico} ${r.municipio_sector || ""} ${r.obra_nombre} ${r.empresa_nombre} ${r.reportante_nombre} ${r.observacion_puntual || ""} ${(r.hallazgos || []).join(" ")}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderizarTabla() {
+      const lista = obtenerFiltrados();
+      const total = lista.length;
+      const sinNov = lista.filter((r) => r.estatus_general === "SIN_NOVEDAD").length;
+      const leve = lista.filter((r) => r.estatus_general === "NOVEDAD_LEVE").length;
+      const mod = lista.filter((r) => r.estatus_general === "DANO_MODERADO").length;
+      const grave = lista.filter((r) => r.estatus_general === "DANO_GRAVE").length;
+      const urg = lista.filter((r) => r.requiere_visita_urgente).length;
+
+      document.getElementById("kpisConsolidado").innerHTML = `
+        <div class="kpi"><small>Total Reportes</small><strong>${total}</strong></div>
+        <div class="kpi" style="border-top-color:#16a34a;"><small>Sin Novedad</small><strong style="color:#15803d;">${sinNov}</strong></div>
+        <div class="kpi" style="border-top-color:#eab308;"><small>Novedad Leve</small><strong style="color:#a16207;">${leve}</strong></div>
+        <div class="kpi" style="border-top-color:#ea580c;"><small>Daño Moderado</small><strong style="color:#c2410c;">${mod}</strong></div>
+        <div class="kpi" style="border-top-color:#dc2626;"><small>Daño Grave</small><strong style="color:#dc2626;">${grave}</strong></div>
+        <div class="kpi" style="border-top-color:#991b1b;"><small>Visita Urgente</small><strong style="color:#991b1b;">${urg}</strong></div>
+      `;
+
+      const tbody = document.getElementById("tbodyConsolidado");
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="9">No hay reportes recibidos para los filtros seleccionados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = lista.map((r, i) => {
+        const hall = Array.isArray(r.hallazgos) && r.hallazgos.length ? r.hallazgos.join("; ") : "—";
+        const fotos = Array.isArray(r.fotos) ? r.fotos : [];
+        const fotosHtml = fotos.length
+          ? fotos.map((f, idx) => `<a href="${escaparHtml(f.url)}" target="_blank" rel="noopener" style="display:inline-block; margin-right:4px;">Foto ${idx + 1}</a>`).join("")
+          : "—";
+
+        return `
+          <tr>
+            <td style="white-space:nowrap;"><strong>${i + 1}</strong><br/><small style="color:var(--suave);">${escaparHtml(r.codigo_reporte || `SIS-${r.id}`)}</small></td>
+            <td>
+              <strong>${escaparHtml(r.estado_geografico)}</strong>
+              ${r.municipio_sector ? `<br/><small style="color:var(--suave);">${escaparHtml(r.municipio_sector)}</small>` : ""}
+            </td>
+            <td><strong>${escaparHtml(r.obra_nombre)}</strong></td>
+            <td>
+              ${r.tipo_reportante === "ENTE_ADSCRITO" ? `<span class="badge b-ente">Ente Adscrito</span>` : `<strong>${escaparHtml(LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante)}</strong>`}<br/>
+              ${escaparHtml(r.empresa_nombre)}<br/>
+              <small style="color:var(--suave);">${escaparHtml(r.reportante_nombre)} · ${escaparHtml(r.reportante_telefono)}</small>
+            </td>
+            <td>
+              <span class="badge b-${escaparHtml(r.estatus_general)}">${escaparHtml(LABEL_SEV[r.estatus_general] || r.estatus_general)}</span>
+              ${r.requiere_visita_urgente ? `<br/><span class="badge b-urgente">VISITA URGENTE</span>` : ""}
+            </td>
+            <td>${escaparHtml(hall)}</td>
+            <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
+            <td style="white-space:nowrap;">${fotosHtml}</td>
+            <td style="white-space:nowrap;">${escaparHtml(formatearFecha(r.created_at))}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function descargarCsv() {
+      const lista = obtenerFiltrados();
+      const headers = [
+        "Codigo", "Fecha_Hora", "Estado", "Municipio_Sector", "Obra_Urbanismo", "Tipo_Reportante",
+        "Empresa_Ente_Inspectora", "Nombre_Reportante", "Telefono", "Situacion_General",
+        "Visita_Urgente", "Hallazgos", "Observaciones_Puntuales", "Cantidad_Fotos", "Links_Fotos"
+      ];
+      const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const filas = lista.map((r) => {
+        const fotos = Array.isArray(r.fotos) ? r.fotos : [];
+        return [
+          r.codigo_reporte || `SIS-${r.id}`,
+          formatearFecha(r.created_at),
+          r.estado_geografico,
+          r.municipio_sector || "",
+          r.obra_nombre,
+          LABEL_TIPO[r.tipo_reportante] || r.tipo_reportante,
+          r.empresa_nombre,
+          r.reportante_nombre,
+          r.reportante_telefono,
+          LABEL_SEV[r.estatus_general] || r.estatus_general,
+          r.requiere_visita_urgente ? "SI" : "NO",
+          Array.isArray(r.hallazgos) ? r.hallazgos.join(" | ") : "",
+          r.observacion_puntual || "",
+          fotos.length,
+          fotos.map((f) => f.url).join(" | ")
+        ].map(escCsv).join(",");
+      });
+
+      const csv = "\uFEFF" + [headers.join(","), ...filas].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Consolidado_Sismo_FVR_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    document.getElementById("btnActualizarDatos").addEventListener("click", () => cargarReportes(false));
+    document.getElementById("btnExportarCsv").addEventListener("click", descargarCsv);
+    document.getElementById("btnImprimirCuadro").addEventListener("click", () => {
+      document.getElementById("fechaCorteImpresion").textContent = new Date().toLocaleString("es-VE");
+      window.print();
+    });
+
+    ["filEstado", "filSeveridad", "filReportante"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderizarTabla);
+    });
+    document.getElementById("filBuscar").addEventListener("input", renderizarTabla);
+
+    cargarReportes(false);
+    setInterval(() => cargarReportes(true), 60000);
+  </script>
+</body>
+</html>
