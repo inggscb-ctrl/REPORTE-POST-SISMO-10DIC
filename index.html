@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reporte-fvr v4 (M4.3 + Precarga por Ticket + Copiar Ticket) -->
+<!-- reporte-fvr v5 (M4.3 + Ticket Permanente por Obra + Precarga) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -457,6 +457,31 @@
     .btn-copiar-ticket.copiado {
       background: #0f2c59;
     }
+    .banner-ticket-activo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #fef9c3;
+      border: 1.5px solid #eab308;
+      color: #854d0e;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .banner-ticket-activo button {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid #a16207;
+      background: #ffffff;
+      color: #854d0e;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -491,6 +516,10 @@
         </div>
         <div id="wrapTicketsRecientes" class="tickets-recientes oculto"></div>
         <div id="msgPrecargaTicket" class="msg-ticket oculto"></div>
+        <div id="bannerTicketActivo" class="banner-ticket-activo oculto">
+          <span id="txtBannerTicketActivo">Actualizando Ticket permanente: —</span>
+          <button type="button" id="btnLimpiarTicketActivo">Reportar obra nueva (otro ticket)</button>
+        </div>
       </div>
 
       <form id="formContingenciaSismo">
@@ -647,7 +676,7 @@
 
       <div id="vistaConfirmacion" class="recibo-box oculto">
         <div style="font-size:2.4rem; line-height:1;">✅</div>
-        <h2 style="margin:8px 0 4px; color:#15803d; font-size:1.2rem;">Reporte Registrado Exitosamente</h2>
+        <h2 id="reciboTitulo" style="margin:8px 0 4px; color:#15803d; font-size:1.2rem;">Reporte Registrado Exitosamente</h2>
         <p style="margin:0; font-size:0.85rem; color:var(--suave);">
           Tu reporte fue recibido en el consolidado oficial de la Fundación Venezuela Renace.
         </p>
@@ -922,7 +951,10 @@
           }
         }
 
-        const codigoGen = `SIS-${new Date().toISOString().slice(5, 10).replace("-", "")}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+        const esActualizacion = Boolean(ticketOrigenActual);
+        const codigoGen = esActualizacion
+          ? ticketOrigenActual
+          : `SIS-${new Date().toISOString().slice(5, 10).replace("-", "")}-${String(Math.floor(1000 + Math.random() * 9000))}`;
 
         const payload = {
           codigo_reporte: codigoGen,
@@ -960,6 +992,9 @@
           created_at: new Date().toISOString()
         });
 
+        document.getElementById("reciboTitulo").textContent = esActualizacion
+          ? "Actualización de Corte Registrada"
+          : "Reporte Registrado Exitosamente";
         document.getElementById("reciboCodigo").textContent = codigoGen;
         const btnCop = document.getElementById("btnCopiarTicket");
         if (btnCop) {
@@ -986,7 +1021,9 @@
         boxErr.classList.remove("oculto");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Enviar Reporte Inmediato";
+        btn.textContent = ticketOrigenActual
+          ? `Enviar Actualización (Ticket ${ticketOrigenActual})`
+          : "Enviar Reporte Inmediato";
       }
     });
 
@@ -1057,7 +1094,7 @@
     function normalizarTextoSimple(s) {
       return String(s || "")
         .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .toUpperCase()
         .replace(/\s+/g, " ")
         .trim();
@@ -1161,12 +1198,22 @@
         }
       }
 
-      ticketOrigenActual = reg.codigo_reporte || "";
+      ticketOrigenActual = String(reg.codigo_reporte || "").trim().toUpperCase();
       const estTxt = ETIQUETAS_ESTATUS[reg.estatus_general] || reg.estatus_general || "Sin Novedad";
       mostrarMensajeTicket(
-        `✓ Datos precargados desde ${reg.codigo_reporte} (último estatus: ${estTxt}). Revisa la sección 3 y 4 para actualizar este corte y pulsa "Enviar Reporte Inmediato".`,
+        `✓ Datos precargados desde ${ticketOrigenActual} (último estatus: ${estTxt}). Revisa la sección 3 y 4 y envía tu actualización.`,
         "ok"
       );
+      const bannerT = document.getElementById("bannerTicketActivo");
+      const txtBanner = document.getElementById("txtBannerTicketActivo");
+      if (bannerT && txtBanner && ticketOrigenActual) {
+        txtBanner.textContent = `Modo Actualización · Se conservará el mismo Ticket: ${ticketOrigenActual} (sin duplicar la obra)`;
+        bannerT.classList.remove("oculto");
+      }
+      const btnEnv = document.getElementById("btnEnviarReporteSismo");
+      if (btnEnv && ticketOrigenActual) {
+        btnEnv.textContent = `Enviar Actualización (Ticket ${ticketOrigenActual})`;
+      }
     }
 
     async function cargarDatosDesdeTicket(codigoRaw) {
@@ -1267,15 +1314,28 @@
       }
     });
 
-    document.getElementById("btnEnviarOtro").addEventListener("click", () => {
+    function limpiarFormularioParaObraNueva() {
+      ticketOrigenActual = "";
       document.getElementById("formContingenciaSismo").reset();
+      document.getElementById("inpBuscarTicket").value = "";
       document.getElementById("previewFotos").innerHTML = "";
       document.getElementById("notaObsAnterior")?.classList.add("oculto");
+      document.getElementById("bannerTicketActivo")?.classList.add("oculto");
       mostrarMensajeTicket("");
+      const btnEnv = document.getElementById("btnEnviarReporteSismo");
+      if (btnEnv) btnEnv.textContent = "Enviar Reporte Inmediato";
       actualizarEtiquetaEmpresa();
       actualizarVistaSeveridad();
       sincronizarMunicipioYParroquia(false, false);
       pintarTicketsRecientes();
+    }
+
+    document.getElementById("btnLimpiarTicketActivo")?.addEventListener("click", () => {
+      limpiarFormularioParaObraNueva();
+    });
+
+    document.getElementById("btnEnviarOtro").addEventListener("click", () => {
+      limpiarFormularioParaObraNueva();
       document.getElementById("vistaConfirmacion").classList.add("oculto");
       document.getElementById("boxPrecargaTicket").classList.remove("oculto");
       document.getElementById("formContingenciaSismo").classList.remove("oculto");
