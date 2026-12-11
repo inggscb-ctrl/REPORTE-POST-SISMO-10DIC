@@ -558,6 +558,7 @@
     .b-cortes { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-size: 0.66rem; margin-top: 3px; }
     .b-aldia { background: #dcfce7; color: #166534; font-size: 0.65rem; margin-top: 3px; }
     .b-atraso { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-size: 0.65rem; margin-top: 3px; }
+    .b-colision { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; font-size: 0.63rem; margin-top: 3px; }
     .foto-chip {
       display: inline-block;
       font-size: 0.71rem;
@@ -1173,16 +1174,38 @@
       };
     }
 
+    function normalizarTextoClave(s) {
+      return String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, " ")
+        .trim();
+    }
+
+    function claveUnicaObra(r) {
+      const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+      const est = normalizarTextoClave(r.estado_geografico || "");
+      const obr = normalizarTextoClave(r.obra_nombre || "");
+      return `${cod}::${est}::${obr}`;
+    }
+
     function construirGruposPorTicket(filas) {
       const mapa = new Map();
+      const conteoPorCodigo = new Map();
       for (const r of filas) {
         const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
-        if (!mapa.has(cod)) mapa.set(cod, []);
-        mapa.get(cod).push(r);
+        const key = claveUnicaObra(r);
+        if (!mapa.has(key)) {
+          mapa.set(key, { key, codigo: cod, cortes: [] });
+          conteoPorCodigo.set(cod, (conteoPorCodigo.get(cod) || 0) + 1);
+        }
+        mapa.get(key).cortes.push(r);
       }
 
       const grupos = [];
-      for (const [codigo, cortes] of mapa.entries()) {
+      for (const item of mapa.values()) {
+        const { key, codigo, cortes } = item;
         cortes.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         const ultimo = cortes[0];
         const primero = cortes[cortes.length - 1];
@@ -1204,7 +1227,9 @@
         });
 
         grupos.push({
+          key,
           codigo,
+          ticketColisionado: (conteoPorCodigo.get(codigo) || 0) > 1,
           ultimo,
           primero,
           cortes,
@@ -1235,10 +1260,10 @@
         const ms = new Date(r.created_at).getTime();
         if (Number.isNaN(ms)) continue;
         const bIdx = obtenerIndiceBloque6h(ms);
-        const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+        const kObra = claveUnicaObra(r);
         if (!mapa.has(bIdx)) mapa.set(bIdx, { idx: bIdx, obrasSet: new Set(), envios: 0 });
         const it = mapa.get(bIdx);
-        it.obrasSet.add(cod);
+        it.obrasSet.add(kObra);
         it.envios += 1;
       }
       const ordenados = Array.from(mapa.values()).sort((a, b) => a.idx - b.idx);
@@ -1391,12 +1416,12 @@
       const base = ignorarFiltroCorte
         ? { filas: reportesCrudos, grupos: gruposPorTicket }
         : obtenerBaseDelCorteActivo();
-      const mapaAtraso = new Map(base.grupos.map((g) => [g.codigo, g.atrasado]));
+      const mapaAtraso = new Map(base.grupos.map((g) => [g.key, g.atrasado]));
       return base.filas
         .filter((r) => {
           if (incluirFiltroEstado && fEst && r.estado_geografico !== fEst) return false;
-          const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
-          return coincideFiltrosSinEstado(r, Boolean(mapaAtraso.get(cod)));
+          const kObra = claveUnicaObra(r);
+          return coincideFiltrosSinEstado(r, Boolean(mapaAtraso.get(kObra)));
         })
         .sort((a, b) => {
           const pa = PRIORIDAD_SEV[a.estatus_general] || 9;
@@ -1502,9 +1527,9 @@
         const bIdx = obtenerIndiceBloque6h(ms);
         if (bIdx < minIdx) minIdx = bIdx;
         if (bIdx > maxDatoIdx) maxDatoIdx = bIdx;
-        const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
+        const kObra = claveUnicaObra(r);
         if (!mapaBloquesObras.has(bIdx)) mapaBloquesObras.set(bIdx, new Set());
-        mapaBloquesObras.get(bIdx).add(cod);
+        mapaBloquesObras.get(bIdx).add(kObra);
         mapaBloquesEnvios.set(bIdx, (mapaBloquesEnvios.get(bIdx) || 0) + 1);
       }
 
@@ -1568,8 +1593,8 @@
           if (Number.isNaN(ms)) continue;
           const slot = Math.min(5, Math.max(0, Math.floor((ms - inicioBloqueUtc) / 3600000)));
           if (slot > maxSlotDato) maxSlotDato = slot;
-          const cod = String(r.codigo_reporte || `SIS-${r.id}`).trim().toUpperCase();
-          obrasPorSlot[slot].add(cod);
+          const kObra = claveUnicaObra(r);
+          obrasPorSlot[slot].add(kObra);
         }
 
         const limiteSlot = esBloqueEnCurso
@@ -2117,7 +2142,7 @@
               <td style="white-space:nowrap;">
                 <strong>${i + 1}</strong><br/>
                 <small style="color:var(--suave); font-weight:700;">${escaparHtml(g.codigo)}</small><br/>
-                <span class="badge b-cortes">${g.totalCortes} reporte${g.totalCortes === 1 ? "" : "s"}</span>
+                <span class="badge b-cortes">${g.totalCortes} reporte${g.totalCortes === 1 ? "" : "s"}</span>${g.ticketColisionado ? `<br/><span class="badge b-colision" title="Otra obra distinta recibió el mismo ticket por azar; se muestran separadas">⚠️ Ticket repetido</span>` : ""}
               </td>
               <td>
                 <strong>${escaparHtml(r.estado_geografico)}</strong>
@@ -2137,7 +2162,7 @@
               <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
               <td style="white-space:nowrap;">
                 ${fotoInfoHtml}
-                <button type="button" class="btn-ficha" data-codigo="${escaparHtml(g.codigo)}">Ver Ficha</button>
+                <button type="button" class="btn-ficha" data-key="${escaparHtml(g.key)}">Ver Ficha</button>
               </td>
               <td style="white-space:nowrap;">
                 ${escaparHtml(formatearFecha(r.created_at))}<br/>
@@ -2183,7 +2208,7 @@
               <td style="white-space:pre-wrap;">${escaparHtml(r.observacion_puntual || "Sin observaciones puntuales.")}</td>
               <td style="white-space:nowrap;">
                 ${fotoInfoHtml}
-                <button type="button" class="btn-ficha" data-codigo="${escaparHtml(cod)}">Ver Ficha</button>
+                <button type="button" class="btn-ficha" data-key="${escaparHtml(claveUnicaObra(r))}">Ver Ficha</button>
               </td>
               <td style="white-space:nowrap;">${escaparHtml(formatearFecha(r.created_at))}</td>
               ${(!esVisorSoloLectura && esSuperAdmin) ? `<td class="no-print"><button type="button" class="btn-del-rep btn-rojo" data-modo="row" data-id="${r.id}" style="padding:3px 7px; font-size:0.7rem;" title="Eliminar este corte">✕</button></td>` : ""}
@@ -2193,13 +2218,13 @@
       }
 
       tbody.querySelectorAll(".btn-ficha").forEach((btn) => {
-        btn.addEventListener("click", () => abrirFichaPorCodigo(btn.getAttribute("data-codigo") || ""));
+        btn.addEventListener("click", () => abrirFichaPorCodigo(btn.getAttribute("data-key") || ""));
       });
       enlazarBotonesEliminarTabla();
     }
 
     function abrirFichaPorCodigo(codigo) {
-      const g = gruposPorTicket.find((x) => x.codigo === codigo);
+      const g = gruposPorTicket.find((x) => x.key === codigo || x.codigo === codigo);
       if (!g) return;
       fichaAbiertaCodigo = codigo;
       const r = g.ultimo;

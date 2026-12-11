@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reporte-fvr v6 (M4.3 + Separación Obra Nueva vs Actualizar Ticket + Bloqueo de Obra) -->
+<!-- reporte-fvr v7 (M4.3 + Tickets Únicos Anti-Colisión 6 Caracteres + Verificación BD) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -853,6 +853,43 @@
         .replace(/'/g, "&#39;");
     }
 
+    function generarSufijoUnico(longitud = 6) {
+      const alfabeto = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 caracteres sin 0/O/1/I/L (1.073 millones de combinaciones)
+      const bytes = new Uint8Array(longitud);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < longitud; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let out = "";
+      for (let i = 0; i < longitud; i++) {
+        out += alfabeto[bytes[i] % alfabeto.length];
+      }
+      return out;
+    }
+
+    async function generarCodigoTicketUnico() {
+      const veDate = new Date(Date.now() - 4 * 3600000);
+      const mm = String(veDate.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(veDate.getUTCDate()).padStart(2, "0");
+      const prefijo = `SIS-${mm}${dd}-`;
+
+      for (let intento = 0; intento < 6; intento++) {
+        const candidato = prefijo + generarSufijoUnico(6);
+        try {
+          const { data, error } = await supabase.rpc("buscar_reporte_sismo_por_ticket", {
+            p_codigo: candidato
+          });
+          if (error || !Array.isArray(data) || data.length === 0) {
+            return candidato;
+          }
+        } catch {
+          return candidato;
+        }
+      }
+      return prefijo + generarSufijoUnico(4) + String(Date.now()).slice(-3);
+    }
+
     function limpiarValorGeo(raw) {
       const s = String(raw || "").trim();
       if (!s) return "";
@@ -1069,7 +1106,7 @@
         const esActualizacion = mismaObraDelTicket;
         const codigoGen = esActualizacion
           ? ticketOrigenActual
-          : `SIS-${new Date().toISOString().slice(5, 10).replace("-", "")}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+          : await generarCodigoTicketUnico();
 
         const payload = {
           codigo_reporte: codigoGen,
