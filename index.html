@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reporte-fvr v5 (M4.3 + Ticket Permanente por Obra + Precarga) -->
+<!-- reporte-fvr v6 (M4.3 + Separación Obra Nueva vs Actualizar Ticket + Bloqueo de Obra) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -482,6 +482,91 @@
       font-weight: 800;
       cursor: pointer;
     }
+    .modo-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 480px) {
+      .modo-selector { grid-template-columns: 1fr; }
+    }
+    .btn-modo {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 2px solid var(--borde);
+      background: #f8fafc;
+      color: var(--suave);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .btn-modo small {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      margin-top: 2px;
+      color: var(--suave);
+      line-height: 1.25;
+    }
+    .btn-modo.activo-nuevo {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      color: #166534;
+    }
+    .btn-modo.activo-nuevo small { color: #15803d; }
+    .btn-modo.activo-actualizar {
+      border-color: #1d4ed8;
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+    .btn-modo.activo-actualizar small { color: #1d4ed8; }
+    .barra-autofill-contacto {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      font-size: 0.78rem;
+      color: #166534;
+    }
+    .barra-autofill-contacto button {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: none;
+      background: #15803d;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .aviso-bloqueo-obra {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #d97706;
+      border-radius: 8px;
+      padding: 8px 11px;
+      margin-bottom: 11px;
+      font-size: 0.77rem;
+      color: #92400e;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .campo-bloqueado {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      border-color: #cbd5e1 !important;
+      cursor: not-allowed !important;
+    }
   </style>
 </head>
 <body>
@@ -505,20 +590,36 @@
 
   <main class="wrap">
     <div class="card">
-      <div id="boxPrecargaTicket" class="ticket-preload-box">
-        <div class="ticket-preload-tit">¿Ya reportaste esta obra en un corte anterior?</div>
+      <div id="selectorModoReporte" class="modo-selector">
+        <button type="button" id="btnModoObraNueva" class="btn-modo activo-nuevo">
+          🆕 Reportar Obra Nueva
+          <small>Cada obra o urbanismo distinto debe cargarse aquí (genera su propio Ticket).</small>
+        </button>
+        <button type="button" id="btnModoActualizarTicket" class="btn-modo">
+          🔄 Actualizar Obra Ya Reportada
+          <small>Solo para actualizar el estatus de la <strong>MISMA obra</strong> con su Ticket.</small>
+        </button>
+      </div>
+
+      <div id="barraAutofillContacto" class="barra-autofill-contacto oculto">
+        <span>¿Vas a reportar <strong>otra obra distinta</strong> con tus mismos datos de contacto?</span>
+        <button type="button" id="btnAutofillContacto">Rellenar solo mis datos de contacto</button>
+      </div>
+
+      <div id="boxPrecargaTicket" class="ticket-preload-box oculto">
+        <div class="ticket-preload-tit">Actualizar estatus de una obra ya reportada</div>
         <p class="ticket-preload-sub">
-          Pega tu código de <strong>Ticket</strong> para precargar automáticamente tus datos y ubicación, y solo actualizar el estatus de este corte.
+          <strong>⚠️ Importante:</strong> cada obra tiene su propio Ticket. Ingresa el Ticket únicamente para actualizar la <strong>misma obra</strong> en un nuevo corte de 6 horas (los datos de la obra quedarán bloqueados para evitar confusiones).
         </p>
         <div class="ticket-preload-row">
           <input id="inpBuscarTicket" type="text" placeholder="Ej. SIS-1211-7340" autocomplete="off" />
-          <button type="button" id="btnCargarTicket" class="btn-cargar-ticket">Cargar Datos</button>
+          <button type="button" id="btnCargarTicket" class="btn-cargar-ticket">Cargar Obra</button>
         </div>
         <div id="wrapTicketsRecientes" class="tickets-recientes oculto"></div>
         <div id="msgPrecargaTicket" class="msg-ticket oculto"></div>
         <div id="bannerTicketActivo" class="banner-ticket-activo oculto">
           <span id="txtBannerTicketActivo">Actualizando Ticket permanente: —</span>
-          <button type="button" id="btnLimpiarTicketActivo">Reportar obra nueva (otro ticket)</button>
+          <button type="button" id="btnLimpiarTicketActivo">🆕 Cambiar a Obra Nueva</button>
         </div>
       </div>
 
@@ -559,7 +660,10 @@
           </div>
         </div>
 
-        <div class="seccion-tit">2. Obra o Urbanismo Evaluado</div>
+        <div class="seccion-tit" id="titSeccionObra">2. Obra o Urbanismo Evaluado</div>
+        <div id="avisoBloqueoObra" class="aviso-bloqueo-obra oculto">
+          🔒 <strong>Obra bloqueada por Ticket:</strong> estás actualizando esta obra específica. Si deseas reportar <strong>otra obra diferente</strong>, pulsa arriba <strong>"🆕 Reportar Obra Nueva"</strong>.
+        </div>
         <div class="grid-3">
           <div class="campo">
             <label for="repEstado">Estado (Entidad Federal) *</label>
@@ -683,13 +787,13 @@
         <div id="reciboCodigo" class="recibo-codigo">SIS-0000</div>
         <div style="margin-bottom: 10px;">
           <button type="button" id="btnCopiarTicket" class="btn-copiar-ticket">📋 Copiar Código de Ticket</button>
-          <small style="display:block; margin-top:5px; color:var(--suave); font-size:0.74rem;">
-            Guarda este código: en el próximo corte de 6 horas podrás pegarlo arriba para precargar todos tus datos al instante.
+          <small id="reciboNotaTicket" style="display:block; margin-top:5px; color:var(--suave); font-size:0.74rem;">
+            Guarda este código <strong>exclusivamente para esta obra</strong>: úsalo en el próximo corte de 6 horas para actualizarla. Si reportas otra obra distinta, selecciona <strong>"Reportar Obra Nueva"</strong>.
           </small>
         </div>
         <div id="reciboResumen" class="recibo-resumen"></div>
         <div class="recibo-acciones">
-          <button type="button" id="btnEnviarOtro" class="btn-sec">Reportar Otra Obra / Urbanismo</button>
+          <button type="button" id="btnEnviarOtro" class="btn-sec">🆕 Reportar Otra Obra (Ticket Nuevo)</button>
         </div>
       </div>
     </div>
@@ -732,10 +836,13 @@
     };
 
     const TICKETS_LOCAL_KEY = "fvr_sismo_tickets_v1";
+    const CONTACTO_LOCAL_KEY = "fvr_sismo_contacto_v1";
     let geoMod = null;
     let promesaGeo = null;
     let ultimoCodigoGenerado = "";
     let ticketOrigenActual = "";
+    let obraOrigenTicket = "";
+    let modoReporteActual = "NUEVA"; // "NUEVA" | "ACTUALIZAR"
 
     function escaparHtml(v) {
       return String(v ?? "")
@@ -951,7 +1058,15 @@
           }
         }
 
-        const esActualizacion = Boolean(ticketOrigenActual);
+        if (modoReporteActual === "ACTUALIZAR" && !ticketOrigenActual) {
+          throw new Error("Primero ingresa tu código de Ticket y pulsa 'Cargar Obra', o cambia arriba a '🆕 Reportar Obra Nueva'.");
+        }
+        const mismaObraDelTicket =
+          modoReporteActual === "ACTUALIZAR" &&
+          Boolean(ticketOrigenActual) &&
+          (!obraOrigenTicket || normalizarTextoSimple(obraNombre) === obraOrigenTicket);
+
+        const esActualizacion = mismaObraDelTicket;
         const codigoGen = esActualizacion
           ? ticketOrigenActual
           : `SIS-${new Date().toISOString().slice(5, 10).replace("-", "")}-${String(Math.floor(1000 + Math.random() * 9000))}`;
@@ -978,6 +1093,12 @@
         if (error) throw error;
 
         ultimoCodigoGenerado = codigoGen;
+        guardarContactoEnDispositivo({
+          tipo_reportante: payload.tipo_reportante,
+          empresa_nombre: payload.empresa_nombre,
+          reportante_nombre: payload.reportante_nombre,
+          reportante_telefono: payload.reportante_telefono
+        });
         guardarTicketEnDispositivo({
           codigo_reporte: codigoGen,
           tipo_reportante: payload.tipo_reportante,
@@ -1012,6 +1133,8 @@
           <div><strong>Fecha y Hora:</strong> ${new Date().toLocaleString("es-VE")}</div>
         `;
 
+        document.getElementById("selectorModoReporte").classList.add("oculto");
+        document.getElementById("barraAutofillContacto").classList.add("oculto");
         document.getElementById("boxPrecargaTicket").classList.add("oculto");
         document.getElementById("formContingenciaSismo").classList.add("oculto");
         document.getElementById("vistaConfirmacion").classList.remove("oculto");
@@ -1199,20 +1322,23 @@
       }
 
       ticketOrigenActual = String(reg.codigo_reporte || "").trim().toUpperCase();
+      obraOrigenTicket = normalizarTextoSimple(reg.obra_nombre || "");
+      establecerBloqueoCamposObra(true);
+
       const estTxt = ETIQUETAS_ESTATUS[reg.estatus_general] || reg.estatus_general || "Sin Novedad";
       mostrarMensajeTicket(
-        `✓ Datos precargados desde ${ticketOrigenActual} (último estatus: ${estTxt}). Revisa la sección 3 y 4 y envía tu actualización.`,
+        `✓ Obra cargada: "${reg.obra_nombre}" (último estatus: ${estTxt}). Actualiza la sección 3 y 4 y pulsa el botón de envío.`,
         "ok"
       );
       const bannerT = document.getElementById("bannerTicketActivo");
       const txtBanner = document.getElementById("txtBannerTicketActivo");
       if (bannerT && txtBanner && ticketOrigenActual) {
-        txtBanner.textContent = `Modo Actualización · Se conservará el mismo Ticket: ${ticketOrigenActual} (sin duplicar la obra)`;
+        txtBanner.textContent = `🔒 Actualizando exclusivamente "${reg.obra_nombre}" · Ticket: ${ticketOrigenActual}`;
         bannerT.classList.remove("oculto");
       }
       const btnEnv = document.getElementById("btnEnviarReporteSismo");
       if (btnEnv && ticketOrigenActual) {
-        btnEnv.textContent = `Enviar Actualización (Ticket ${ticketOrigenActual})`;
+        btnEnv.textContent = `Enviar Actualización de esta Obra (${ticketOrigenActual})`;
       }
     }
 
@@ -1314,8 +1440,104 @@
       }
     });
 
+    function leerContactoLocal() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(CONTACTO_LOCAL_KEY) || "null");
+        if (obj && (obj.empresa_nombre || obj.reportante_nombre)) return obj;
+      } catch {
+        // ignorar
+      }
+      const tickets = leerTicketsLocales();
+      if (tickets.length) {
+        const t = tickets[0];
+        return {
+          tipo_reportante: t.tipo_reportante,
+          empresa_nombre: t.empresa_nombre,
+          reportante_nombre: t.reportante_nombre,
+          reportante_telefono: t.reportante_telefono
+        };
+      }
+      return null;
+    }
+
+    function guardarContactoEnDispositivo(c) {
+      try {
+        localStorage.setItem(CONTACTO_LOCAL_KEY, JSON.stringify(c));
+      } catch {
+        // ignorar
+      }
+      actualizarBarraAutofillContacto();
+    }
+
+    function actualizarBarraAutofillContacto() {
+      const barra = document.getElementById("barraAutofillContacto");
+      if (!barra) return;
+      const contacto = leerContactoLocal();
+      const mostrar = modoReporteActual === "NUEVA" && Boolean(contacto);
+      barra.classList.toggle("oculto", !mostrar);
+    }
+
+    function establecerBloqueoCamposObra(bloquear) {
+      const selEst = document.getElementById("repEstado");
+      const selMun = document.getElementById("repMunicipioSel");
+      const selPar = document.getElementById("repParroquiaSel");
+      const inpObra = document.getElementById("repObraNombre");
+      const inpSec = document.getElementById("repSector");
+      const aviso = document.getElementById("avisoBloqueoObra");
+      const tit = document.getElementById("titSeccionObra");
+
+      if (selEst) {
+        selEst.disabled = bloquear;
+        selEst.classList.toggle("campo-bloqueado", bloquear);
+      }
+      if (selMun) {
+        selMun.disabled = bloquear || !selEst?.value;
+        selMun.classList.toggle("campo-bloqueado", bloquear);
+      }
+      if (selPar) {
+        selPar.disabled = bloquear || !selMun?.value;
+        selPar.classList.toggle("campo-bloqueado", bloquear);
+      }
+      if (inpObra) {
+        inpObra.readOnly = bloquear;
+        inpObra.classList.toggle("campo-bloqueado", bloquear);
+      }
+      if (inpSec) {
+        inpSec.readOnly = bloquear;
+        inpSec.classList.toggle("campo-bloqueado", bloquear);
+      }
+      if (aviso) aviso.classList.toggle("oculto", !bloquear);
+      if (tit) {
+        tit.textContent = bloquear
+          ? "2. Obra o Urbanismo Evaluado 🔒 (Bloqueado por Ticket)"
+          : "2. Obra o Urbanismo Evaluado";
+      }
+    }
+
+    function cambiarModoReporte(nuevoModo) {
+      modoReporteActual = nuevoModo === "ACTUALIZAR" ? "ACTUALIZAR" : "NUEVA";
+      const btnNueva = document.getElementById("btnModoObraNueva");
+      const btnAct = document.getElementById("btnModoActualizarTicket");
+      const boxTicket = document.getElementById("boxPrecargaTicket");
+
+      if (btnNueva) btnNueva.className = "btn-modo" + (modoReporteActual === "NUEVA" ? " activo-nuevo" : "");
+      if (btnAct) btnAct.className = "btn-modo" + (modoReporteActual === "ACTUALIZAR" ? " activo-actualizar" : "");
+
+      if (modoReporteActual === "NUEVA") {
+        boxTicket?.classList.add("oculto");
+        limpiarFormularioParaObraNueva();
+      } else {
+        boxTicket?.classList.remove("oculto");
+        document.getElementById("barraAutofillContacto")?.classList.add("oculto");
+        pintarTicketsRecientes();
+        document.getElementById("inpBuscarTicket")?.focus();
+      }
+    }
+
     function limpiarFormularioParaObraNueva() {
       ticketOrigenActual = "";
+      obraOrigenTicket = "";
+      establecerBloqueoCamposObra(false);
       document.getElementById("formContingenciaSismo").reset();
       document.getElementById("inpBuscarTicket").value = "";
       document.getElementById("previewFotos").innerHTML = "";
@@ -1328,27 +1550,47 @@
       actualizarVistaSeveridad();
       sincronizarMunicipioYParroquia(false, false);
       pintarTicketsRecientes();
+      actualizarBarraAutofillContacto();
     }
 
+    document.getElementById("btnModoObraNueva")?.addEventListener("click", () => cambiarModoReporte("NUEVA"));
+    document.getElementById("btnModoActualizarTicket")?.addEventListener("click", () => cambiarModoReporte("ACTUALIZAR"));
+
+    document.getElementById("btnAutofillContacto")?.addEventListener("click", () => {
+      const c = leerContactoLocal();
+      if (!c) return;
+      const selTipo = document.getElementById("repTipo");
+      if (c.tipo_reportante && Array.from(selTipo.options).some((o) => o.value === c.tipo_reportante)) {
+        selTipo.value = c.tipo_reportante;
+      }
+      actualizarEtiquetaEmpresa();
+      document.getElementById("repEmpresa").value = c.empresa_nombre || "";
+      document.getElementById("repNombre").value = c.reportante_nombre || "";
+      document.getElementById("repTelefono").value = c.reportante_telefono || "";
+      document.getElementById("repEstado")?.focus();
+    });
+
     document.getElementById("btnLimpiarTicketActivo")?.addEventListener("click", () => {
-      limpiarFormularioParaObraNueva();
+      cambiarModoReporte("NUEVA");
     });
 
     document.getElementById("btnEnviarOtro").addEventListener("click", () => {
-      limpiarFormularioParaObraNueva();
       document.getElementById("vistaConfirmacion").classList.add("oculto");
-      document.getElementById("boxPrecargaTicket").classList.remove("oculto");
+      document.getElementById("selectorModoReporte").classList.remove("oculto");
       document.getElementById("formContingenciaSismo").classList.remove("oculto");
+      cambiarModoReporte("NUEVA");
     });
 
     promesaGeo = inicializarGeografia();
     actualizarEtiquetaEmpresa();
     actualizarVistaSeveridad();
     pintarTicketsRecientes();
+    actualizarBarraAutofillContacto();
 
-    // Si se abre el enlace con ?ticket=SIS-... precarga automáticamente
+    // Si se abre el enlace con ?ticket=SIS-... cambia a modo actualizar y precarga automáticamente
     const ticketUrl = new URLSearchParams(window.location.search).get("ticket");
     if (ticketUrl) {
+      cambiarModoReporte("ACTUALIZAR");
       document.getElementById("inpBuscarTicket").value = ticketUrl.trim().toUpperCase();
       promesaGeo.then(() => cargarDatosDesdeTicket(ticketUrl));
     }
