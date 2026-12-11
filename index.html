@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reporte-fvr v3 (M4.3 + contraste header) -->
+<!-- reporte-fvr v4 (M4.3 + Precarga por Ticket + Copiar Ticket) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -329,6 +329,134 @@
       font-size: 0.76rem;
       color: var(--suave);
     }
+
+    .ticket-preload-box {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 18px;
+    }
+    .ticket-preload-tit {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--primario);
+      margin: 0 0 3px;
+    }
+    .ticket-preload-sub {
+      font-size: 0.76rem;
+      color: var(--suave);
+      margin: 0 0 9px;
+      line-height: 1.35;
+    }
+    .ticket-preload-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .ticket-preload-row input {
+      flex: 1;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 9px 11px;
+    }
+    .btn-cargar-ticket {
+      padding: 9px 15px;
+      border: none;
+      border-radius: 9px;
+      background: var(--primario);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-cargar-ticket:disabled { opacity: 0.65; cursor: not-allowed; }
+    .tickets-recientes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+      align-items: center;
+    }
+    .tickets-recientes small {
+      font-size: 0.72rem;
+      color: var(--suave);
+      font-weight: 700;
+    }
+    .pill-ticket {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #60a5fa;
+      background: #ffffff;
+      color: var(--primario);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-ticket:hover {
+      background: #dbeafe;
+    }
+    .msg-ticket {
+      margin-top: 9px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .msg-ticket.ok {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #166534;
+    }
+    .msg-ticket.err {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+    }
+    .nota-obs-prev {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      font-size: 0.77rem;
+      color: var(--suave);
+    }
+    .nota-obs-prev button {
+      margin-top: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--primario);
+      background: #ffffff;
+      color: var(--primario);
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .recibo-acciones {
+      display: flex;
+      gap: 9px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .btn-copiar-ticket {
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: none;
+      background: #15803d;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.25);
+    }
+    .btn-copiar-ticket.copiado {
+      background: #0f2c59;
+    }
   </style>
 </head>
 <body>
@@ -352,6 +480,19 @@
 
   <main class="wrap">
     <div class="card">
+      <div id="boxPrecargaTicket" class="ticket-preload-box">
+        <div class="ticket-preload-tit">¿Ya reportaste esta obra en un corte anterior?</div>
+        <p class="ticket-preload-sub">
+          Pega tu código de <strong>Ticket</strong> para precargar automáticamente tus datos y ubicación, y solo actualizar el estatus de este corte.
+        </p>
+        <div class="ticket-preload-row">
+          <input id="inpBuscarTicket" type="text" placeholder="Ej. SIS-1211-7340" autocomplete="off" />
+          <button type="button" id="btnCargarTicket" class="btn-cargar-ticket">Cargar Datos</button>
+        </div>
+        <div id="wrapTicketsRecientes" class="tickets-recientes oculto"></div>
+        <div id="msgPrecargaTicket" class="msg-ticket oculto"></div>
+      </div>
+
       <form id="formContingenciaSismo">
         <div class="seccion-tit">1. Identificación de Quien Reporta</div>
         <div class="grid-2">
@@ -488,6 +629,7 @@
             rows="4"
             placeholder="Indica aquí si ocurrió algo puntual en un edificio, bloque, torre, casa o servicio (Ej. 'Bloque 4, Piso 2: fisura nueva en friso de pasillo y fuga en tubería de agua; resto del urbanismo sin novedad'). Si todo está sin novedad, puedes dejarlo breve o en blanco."
           ></textarea>
+          <div id="notaObsAnterior" class="nota-obs-prev oculto"></div>
         </div>
 
         <div class="campo">
@@ -510,8 +652,16 @@
           Tu reporte fue recibido en el consolidado oficial de la Fundación Venezuela Renace.
         </p>
         <div id="reciboCodigo" class="recibo-codigo">SIS-0000</div>
+        <div style="margin-bottom: 10px;">
+          <button type="button" id="btnCopiarTicket" class="btn-copiar-ticket">📋 Copiar Código de Ticket</button>
+          <small style="display:block; margin-top:5px; color:var(--suave); font-size:0.74rem;">
+            Guarda este código: en el próximo corte de 6 horas podrás pegarlo arriba para precargar todos tus datos al instante.
+          </small>
+        </div>
         <div id="reciboResumen" class="recibo-resumen"></div>
-        <button type="button" id="btnEnviarOtro" class="btn-sec">Reportar Otra Obra / Urbanismo</button>
+        <div class="recibo-acciones">
+          <button type="button" id="btnEnviarOtro" class="btn-sec">Reportar Otra Obra / Urbanismo</button>
+        </div>
       </div>
     </div>
 
@@ -552,7 +702,11 @@
       SUPERVISOR_FVR: "Supervisor FVR"
     };
 
+    const TICKETS_LOCAL_KEY = "fvr_sismo_tickets_v1";
     let geoMod = null;
+    let promesaGeo = null;
+    let ultimoCodigoGenerado = "";
+    let ticketOrigenActual = "";
 
     function escaparHtml(v) {
       return String(v ?? "")
@@ -791,7 +945,27 @@
         const { error } = await supabase.from("reportes_contingencia_sismo").insert(payload);
         if (error) throw error;
 
+        ultimoCodigoGenerado = codigoGen;
+        guardarTicketEnDispositivo({
+          codigo_reporte: codigoGen,
+          tipo_reportante: payload.tipo_reportante,
+          empresa_nombre: payload.empresa_nombre,
+          reportante_nombre: payload.reportante_nombre,
+          reportante_telefono: payload.reportante_telefono,
+          estado_geografico: payload.estado_geografico,
+          municipio_sector: payload.municipio_sector,
+          obra_nombre: payload.obra_nombre,
+          estatus_general: payload.estatus_general,
+          observacion_puntual: payload.observacion_puntual,
+          created_at: new Date().toISOString()
+        });
+
         document.getElementById("reciboCodigo").textContent = codigoGen;
+        const btnCop = document.getElementById("btnCopiarTicket");
+        if (btnCop) {
+          btnCop.textContent = "📋 Copiar Código de Ticket";
+          btnCop.classList.remove("copiado");
+        }
         document.getElementById("reciboResumen").innerHTML = `
           <div><strong>Obra / Urbanismo:</strong> ${escaparHtml(obraNombre)}</div>
           <div><strong>Ubicación:</strong> ${escaparHtml(estado)}${ubicacionDetalle ? ` — ${escaparHtml(ubicacionDetalle)}` : ""}</div>
@@ -803,6 +977,7 @@
           <div><strong>Fecha y Hora:</strong> ${new Date().toLocaleString("es-VE")}</div>
         `;
 
+        document.getElementById("boxPrecargaTicket").classList.add("oculto");
         document.getElementById("formContingenciaSismo").classList.add("oculto");
         document.getElementById("vistaConfirmacion").classList.remove("oculto");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -815,19 +990,308 @@
       }
     });
 
+    function leerTicketsLocales() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(TICKETS_LOCAL_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function guardarTicketEnDispositivo(reg) {
+      try {
+        const lista = leerTicketsLocales().filter(
+          (x) => String(x.codigo_reporte || "").toUpperCase() !== String(reg.codigo_reporte || "").toUpperCase()
+        );
+        lista.unshift(reg);
+        localStorage.setItem(TICKETS_LOCAL_KEY, JSON.stringify(lista.slice(0, 6)));
+      } catch {
+        // ignorar si localStorage está bloqueado
+      }
+      pintarTicketsRecientes();
+    }
+
+    function pintarTicketsRecientes() {
+      const wrap = document.getElementById("wrapTicketsRecientes");
+      if (!wrap) return;
+      const lista = leerTicketsLocales();
+      if (!lista.length) {
+        wrap.classList.add("oculto");
+        wrap.innerHTML = "";
+        return;
+      }
+      wrap.classList.remove("oculto");
+      wrap.innerHTML =
+        `<small>Tus tickets recientes en este equipo:</small>` +
+        lista
+          .slice(0, 4)
+          .map((t) => {
+            const obraCorta = String(t.obra_nombre || "").slice(0, 26);
+            return `<button type="button" class="pill-ticket" data-cod="${escaparHtml(t.codigo_reporte)}">${escaparHtml(t.codigo_reporte)}${obraCorta ? ` · ${escaparHtml(obraCorta)}` : ""}</button>`;
+          })
+          .join("");
+
+      wrap.querySelectorAll(".pill-ticket").forEach((b) => {
+        b.addEventListener("click", () => {
+          const cod = b.getAttribute("data-cod") || "";
+          document.getElementById("inpBuscarTicket").value = cod;
+          cargarDatosDesdeTicket(cod);
+        });
+      });
+    }
+
+    function mostrarMensajeTicket(texto, tipo = "ok") {
+      const box = document.getElementById("msgPrecargaTicket");
+      if (!box) return;
+      if (!texto) {
+        box.classList.add("oculto");
+        box.textContent = "";
+        return;
+      }
+      box.className = `msg-ticket ${tipo}`;
+      box.textContent = texto;
+      box.classList.remove("oculto");
+    }
+
+    function normalizarTextoSimple(s) {
+      return String(s || "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .toUpperCase()
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function seleccionarOpcionCoincidente(selectEl, valorBuscado) {
+      if (!selectEl || !valorBuscado) return false;
+      const normBusc = normalizarTextoSimple(valorBuscado);
+      for (const opt of Array.from(selectEl.options)) {
+        const vLimpio = limpiarValorGeo(opt.value);
+        if (
+          normalizarTextoSimple(vLimpio) === normBusc ||
+          normalizarTextoSimple(opt.textContent) === normBusc
+        ) {
+          selectEl.value = opt.value;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function descomponerUbicacionDetalle(raw) {
+      let s = String(raw || "").trim();
+      let sector = "";
+      const mSec = s.match(/\(([^)]+)\)\s*$/);
+      if (mSec) {
+        sector = mSec[1].trim();
+        s = s.slice(0, mSec.index).trim();
+      }
+      const partes = s.split("/").map((p) => p.trim()).filter(Boolean);
+      return {
+        municipio: partes[0] || "",
+        parroquia: partes[1] || "",
+        sector
+      };
+    }
+
+    async function aplicarDatosPrecargados(reg) {
+      if (promesaGeo) await promesaGeo;
+
+      const selTipo = document.getElementById("repTipo");
+      if (reg.tipo_reportante && Array.from(selTipo.options).some((o) => o.value === reg.tipo_reportante)) {
+        selTipo.value = reg.tipo_reportante;
+      }
+      actualizarEtiquetaEmpresa();
+
+      document.getElementById("repEmpresa").value = reg.empresa_nombre || "";
+      document.getElementById("repNombre").value = reg.reportante_nombre || "";
+      document.getElementById("repTelefono").value = reg.reportante_telefono || "";
+      document.getElementById("repObraNombre").value = reg.obra_nombre || "";
+
+      const selEst = document.getElementById("repEstado");
+      const estNorm = geoMod?.normalizarEstadoVE
+        ? geoMod.normalizarEstadoVE(reg.estado_geografico || "")
+        : normalizarTextoSimple(reg.estado_geografico || "");
+      seleccionarOpcionCoincidente(selEst, estNorm || reg.estado_geografico);
+
+      const { municipio, parroquia, sector } = descomponerUbicacionDetalle(reg.municipio_sector);
+      if (geoMod) {
+        sincronizarMunicipioYParroquia(false, false);
+        const selMun = document.getElementById("repMunicipioSel");
+        const selPar = document.getElementById("repParroquiaSel");
+        if (municipio && seleccionarOpcionCoincidente(selMun, municipio)) {
+          geoMod.poblarSelectParroquiasVE(selPar, selEst.value || "", selMun.value || "", "", {
+            incluirTodos: true,
+            valorTodos: "",
+            etiquetaTodos: "— Selecciona la Parroquia (opcional) —",
+            etiquetaSinMunicipio: "Elige primero un municipio",
+            deshabilitarSinMunicipio: true
+          });
+          if (parroquia) seleccionarOpcionCoincidente(selPar, parroquia);
+        }
+      }
+      document.getElementById("repSector").value = sector || "";
+
+      // Preseleccionar el último estatus reportado (el usuario puede cambiarlo en 1 toque)
+      const radioEst = document.querySelector(`input[name="estatus_general"][value="${reg.estatus_general || "SIN_NOVEDAD"}"]`);
+      if (radioEst) radioEst.checked = true;
+      document.querySelectorAll(".chk-hallazgo").forEach((c) => { c.checked = false; });
+      const chkUrg = document.getElementById("repVisitaUrgente");
+      if (chkUrg) chkUrg.checked = false;
+      actualizarVistaSeveridad();
+
+      // Mostrar referencia de observación anterior sin ensuciar el nuevo reporte
+      document.getElementById("repObservacion").value = "";
+      const notaObs = document.getElementById("notaObsAnterior");
+      if (notaObs) {
+        if (reg.observacion_puntual) {
+          notaObs.innerHTML = `
+            <strong>Observación del corte anterior:</strong> ${escaparHtml(reg.observacion_puntual)}
+            <div><button type="button" id="btnUsarObsAnterior">Copiar observación anterior en el cuadro</button></div>
+          `;
+          notaObs.classList.remove("oculto");
+          document.getElementById("btnUsarObsAnterior")?.addEventListener("click", () => {
+            document.getElementById("repObservacion").value = reg.observacion_puntual || "";
+            document.getElementById("repObservacion").focus();
+          });
+        } else {
+          notaObs.classList.add("oculto");
+          notaObs.innerHTML = "";
+        }
+      }
+
+      ticketOrigenActual = reg.codigo_reporte || "";
+      const estTxt = ETIQUETAS_ESTATUS[reg.estatus_general] || reg.estatus_general || "Sin Novedad";
+      mostrarMensajeTicket(
+        `✓ Datos precargados desde ${reg.codigo_reporte} (último estatus: ${estTxt}). Revisa la sección 3 y 4 para actualizar este corte y pulsa "Enviar Reporte Inmediato".`,
+        "ok"
+      );
+    }
+
+    async function cargarDatosDesdeTicket(codigoRaw) {
+      const codigo = String(codigoRaw || document.getElementById("inpBuscarTicket").value || "").trim().toUpperCase();
+      if (!codigo) {
+        mostrarMensajeTicket("Ingresa un código de ticket (ej. SIS-1211-7340).", "err");
+        return;
+      }
+
+      const btn = document.getElementById("btnCargarTicket");
+      btn.disabled = true;
+      btn.textContent = "Buscando...";
+      mostrarMensajeTicket("");
+
+      try {
+        let encontrado = null;
+
+        // 1. Consulta oficial en Supabase por código exacto de ticket
+        try {
+          const { data, error } = await supabase.rpc("buscar_reporte_sismo_por_ticket", {
+            p_codigo: codigo
+          });
+          if (!error && Array.isArray(data) && data.length > 0) {
+            encontrado = data[0];
+          }
+        } catch {
+          // continúa al respaldo local
+        }
+
+        // 2. Respaldo local en el mismo dispositivo
+        if (!encontrado) {
+          encontrado = leerTicketsLocales().find(
+            (t) => String(t.codigo_reporte || "").toUpperCase() === codigo
+          ) || null;
+        }
+
+        if (!encontrado) {
+          mostrarMensajeTicket(
+            `No se encontró el ticket "${codigo}". Verifica que esté bien escrito (ej. SIS-1211-7340).`,
+            "err"
+          );
+          return;
+        }
+
+        await aplicarDatosPrecargados(encontrado);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Cargar Datos";
+      }
+    }
+
+    async function copiarTextoPortapapeles(texto) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(texto);
+          return true;
+        } catch {
+          // fallback abajo
+        }
+      }
+      const ta = document.createElement("textarea");
+      ta.value = texto;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    document.getElementById("btnCopiarTicket")?.addEventListener("click", async () => {
+      const cod = ultimoCodigoGenerado || document.getElementById("reciboCodigo")?.textContent?.trim() || "";
+      if (!cod) return;
+      const btnCop = document.getElementById("btnCopiarTicket");
+      const ok = await copiarTextoPortapapeles(cod);
+      if (btnCop) {
+        btnCop.textContent = ok ? `✓ ¡Ticket ${cod} Copiado!` : `Código: ${cod}`;
+        btnCop.classList.add("copiado");
+        setTimeout(() => {
+          btnCop.textContent = "📋 Copiar Código de Ticket";
+          btnCop.classList.remove("copiado");
+        }, 2800);
+      }
+    });
+
+    document.getElementById("btnCargarTicket")?.addEventListener("click", () => cargarDatosDesdeTicket());
+    document.getElementById("inpBuscarTicket")?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        cargarDatosDesdeTicket();
+      }
+    });
+
     document.getElementById("btnEnviarOtro").addEventListener("click", () => {
       document.getElementById("formContingenciaSismo").reset();
       document.getElementById("previewFotos").innerHTML = "";
+      document.getElementById("notaObsAnterior")?.classList.add("oculto");
+      mostrarMensajeTicket("");
       actualizarEtiquetaEmpresa();
       actualizarVistaSeveridad();
       sincronizarMunicipioYParroquia(false, false);
+      pintarTicketsRecientes();
       document.getElementById("vistaConfirmacion").classList.add("oculto");
+      document.getElementById("boxPrecargaTicket").classList.remove("oculto");
       document.getElementById("formContingenciaSismo").classList.remove("oculto");
     });
 
-    inicializarGeografia();
+    promesaGeo = inicializarGeografia();
     actualizarEtiquetaEmpresa();
     actualizarVistaSeveridad();
+    pintarTicketsRecientes();
+
+    // Si se abre el enlace con ?ticket=SIS-... precarga automáticamente
+    const ticketUrl = new URLSearchParams(window.location.search).get("ticket");
+    if (ticketUrl) {
+      document.getElementById("inpBuscarTicket").value = ticketUrl.trim().toUpperCase();
+      promesaGeo.then(() => cargarDatosDesdeTicket(ticketUrl));
+    }
   </script>
 </body>
 </html>
