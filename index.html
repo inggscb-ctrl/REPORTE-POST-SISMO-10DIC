@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<!-- reporte-fvr v2 -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f2c59" />
+  <title>Reporte de Contingencia Sísmica — Fundación Venezuela Renace</title>
+  <style>
+    :root {
+      --primario: #0f2c59;
+      --primario-osc: #091d3c;
+      --acento: #d4a017;
+      --fondo: #f1f5f9;
+      --superficie: #ffffff;
+      --borde: #dbe3ee;
+      --texto: #0f172a;
+      --suave: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #091d3c 0%, #0f2c59 250px, var(--fondo) 250px, var(--fondo) 100%);
+      color: var(--texto);
+      min-height: 100vh;
+      padding-bottom: 36px;
+    }
+    .cintillo-tricolor {
+      height: 6px;
+      width: 100%;
+      background: linear-gradient(90deg, #facc15 0%, #facc15 33.3%, #1e3a8a 33.3%, #1e3a8a 66.6%, #dc2626 66.6%, #dc2626 100%);
+    }
+    .hero-top {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 16px 14px;
+      color: #ffffff;
+      text-align: center;
+    }
+    .hero-logos {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .hero-logos img {
+      height: 46px;
+      width: auto;
+      object-fit: contain;
+    }
+    .hero-inst {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(212, 160, 23, 0.22);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .hero-top h1 {
+      margin: 4px 0 6px;
+      font-size: 1.3rem;
+      line-height: 1.25;
+      font-weight: 800;
+    }
+    .hero-top p {
+      margin: 0 auto;
+      max-width: 600px;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.88);
+      line-height: 1.4;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 10px auto 0;
+      padding: 0 14px;
+    }
+    .card {
+      background: var(--superficie);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(9, 29, 60, 0.14);
+      border-top: 5px solid var(--acento);
+      padding: 20px 18px;
+    }
+    .seccion-tit {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--primario);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border-bottom: 1px solid var(--borde);
+      padding-bottom: 6px;
+      margin: 18px 0 12px;
+    }
+    .seccion-tit:first-child { margin-top: 0; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .card { padding: 16px 14px; }
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primario);
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.92rem;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--texto);
+      outline: none;
+    }
+    select:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primario);
+      box-shadow: 0 0 0 3px rgba(15, 44, 89, 0.14);
+    }
+    .campo { margin-bottom: 11px; }
+    .oculto { display: none !important; }
+
+    .grid-severidad {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 520px) {
+      .grid-severidad { grid-template-columns: 1fr; }
+    }
+    .sev-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 11px 12px;
+      border: 2px solid var(--borde);
+      border-radius: 11px;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+      margin: 0;
+    }
+    .sev-opt input {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primario);
+    }
+    .sev-opt strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--texto);
+    }
+    .sev-opt small {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--suave);
+      font-weight: 400;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .sev-opt.activa-SIN_NOVEDAD { border-color: #16a34a; background: #f0fdf4; }
+    .sev-opt.activa-NOVEDAD_LEVE { border-color: #eab308; background: #fefce8; }
+    .sev-opt.activa-DANO_MODERADO { border-color: #ea580c; background: #fff7ed; }
+    .sev-opt.activa-DANO_GRAVE { border-color: #dc2626; background: #fef2f2; }
+
+    .grid-hallazgos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 520px) {
+      .grid-hallazgos { grid-template-columns: 1fr; }
+    }
+    .chk-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--texto);
+      cursor: pointer;
+      margin: 0;
+    }
+    .chk-chip input { width: 16px; height: 16px; margin: 0; }
+
+    .urgente-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .urgente-box input { width: 18px; height: 18px; margin: 0; accent-color: #dc2626; }
+
+    .preview-fotos {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .preview-fotos img {
+      width: 78px;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+    }
+
+    .btn-enviar {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0f2c59 0%, #1e40af 100%);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(15, 44, 89, 0.28);
+    }
+    .btn-enviar:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .btn-sec {
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--primario);
+      background: #ffffff;
+      color: var(--primario);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .msg-error {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .recibo-box {
+      text-align: center;
+      padding: 10px 4px;
+    }
+    .recibo-codigo {
+      display: inline-block;
+      margin: 10px 0;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: #dcfce7;
+      border: 2px solid #16a34a;
+      color: #166534;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+    .recibo-resumen {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 12px 0 16px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    .pie-inst {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 0.76rem;
+      color: var(--suave);
+    }
+  </style>
+</head>
+<body>
+  <div class="cintillo-tricolor"></div>
+
+  <header class="hero-top">
+    <div class="hero-logos">
+      <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" onerror="this.style.display='none'" />
+      <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
+    </div>
+    <div class="hero-inst">Fundación Venezuela Renace · Plan Venezuela Renace</div>
+    <span class="hero-badge">Contingencia Sísmica · Réplica M4.9 (10 Dic 2026)</span>
+    <h1>Reporte Inmediato de Estatus de Obras y Urbanismos</h1>
+    <p>
+      Seguimiento de viviendas y edificaciones en recuperación post-24 de junio 2026.
+      Aplica para <strong>Empresas Contratistas, Inspección, Entes Adscritos y Supervisores FVR</strong>.
+    </p>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <form id="formContingenciaSismo">
+        <div class="seccion-tit">1. Identificación de Quien Reporta</div>
+        <div class="grid-2">
+          <div class="campo">
+            <label for="repTipo">Rol / Ente que Reporta *</label>
+            <select id="repTipo" required>
+              <option value="CONTRATISTA">Empresa Contratista (Ejecutora)</option>
+              <option value="INSPECCION">Gerencia Inspectora / Inspección</option>
+              <option value="ENTE_ADSCRITO">Ente Adscrito (Juntos Todo es Posible / GMBNBT / GMVB / Otro)</option>
+              <option value="SUPERVISOR_FVR">Ingeniero Supervisor / Estadal FVR</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="repEmpresa" id="lblEmpresa">Nombre de la Empresa / Ente / Inspectora *</label>
+            <input
+              id="repEmpresa"
+              type="text"
+              list="sugerenciasEntes"
+              required
+              placeholder="Ej. Constructora, Inspectora o Ente Adscrito..."
+            />
+            <datalist id="sugerenciasEntes">
+              <option value="Corporación Juntos Todo es Posible"></option>
+              <option value="Gran Misión Barrio Nuevo Barrio Tricolor"></option>
+              <option value="Gran Misión Venezuela Bella"></option>
+            </datalist>
+          </div>
+          <div class="campo">
+            <label for="repNombre">Nombre y Apellido de Quien Reporta *</label>
+            <input id="repNombre" type="text" required placeholder="Ej. Ing. Juan Pérez" />
+          </div>
+          <div class="campo">
+            <label for="repTelefono">Teléfono de Contacto *</label>
+            <input id="repTelefono" type="tel" required placeholder="Ej. 0414-1234567" />
+          </div>
+        </div>
+
+        <div class="seccion-tit">2. Obra o Urbanismo Evaluado</div>
+        <div class="grid-3">
+          <div class="campo">
+            <label for="repEstado">Estado (Entidad Federal) *</label>
+            <select id="repEstado" required>
+              <option value="">Cargando estados...</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="repMunicipioSel">Municipio *</label>
+            <select id="repMunicipioSel" required disabled>
+              <option value="">Elige primero un estado</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="repParroquiaSel">Parroquia (opcional)</label>
+            <select id="repParroquiaSel" disabled>
+              <option value="">Elige primero un municipio</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="campo">
+            <label for="repObraNombre">Nombre de la Obra o Urbanismo *</label>
+            <input
+              id="repObraNombre"
+              type="text"
+              required
+              placeholder="Ej. Urbanismo Ciudad Caribia / Residencias..."
+            />
+          </div>
+          <div class="campo">
+            <label for="repSector">Sector / Referencia (opcional)</label>
+            <input
+              id="repSector"
+              type="text"
+              placeholder="Ej. Sector Norte, Av. Principal..."
+            />
+          </div>
+        </div>
+
+        <div class="seccion-tit">3. Estatus General Tras la Réplica</div>
+        <div class="grid-severidad" id="grupoSeveridad">
+          <label class="sev-opt activa-SIN_NOVEDAD">
+            <input type="radio" name="estatus_general" value="SIN_NOVEDAD" checked />
+            <div>
+              <strong>Sin Novedad</strong>
+              <small>Obra y urbanismo operativos, sin daños visibles tras la réplica.</small>
+            </div>
+          </label>
+          <label class="sev-opt">
+            <input type="radio" name="estatus_general" value="NOVEDAD_LEVE" />
+            <div>
+              <strong>Novedad Leve / Preventiva</strong>
+              <small>Fisuras superficiales en friso, caída de objetos o alarma sin daño estructural.</small>
+            </div>
+          </label>
+          <label class="sev-opt">
+            <input type="radio" name="estatus_general" value="DANO_MODERADO" />
+            <div>
+              <strong>Daño Moderado / Servicios</strong>
+              <small>Grietas en tabiquería, daños en trabajos ejecutados o falla en agua/luz/gas/ascensor.</small>
+            </div>
+          </label>
+          <label class="sev-opt">
+            <input type="radio" name="estatus_general" value="DANO_GRAVE" />
+            <div>
+              <strong>Daño Grave / Alerta Estructural</strong>
+              <small>Grietas estructurales nuevas o ampliación de daños del 24J, desprendimientos o riesgo.</small>
+            </div>
+          </label>
+        </div>
+
+        <div id="bloqueHallazgos" class="oculto">
+          <label style="margin-bottom:6px;">Hallazgos Identificados (marca los que apliquen)</label>
+          <div class="grid-hallazgos">
+            <label class="chk-chip"><input type="checkbox" class="chk-hallazgo" value="Ampliación de grietas previas (24J)" /> Ampliación de grietas previas (24J)</label>
+            <label class="chk-chip"><input type="checkbox" class="chk-hallazgo" value="Fisuras nuevas en muros/columnas" /> Fisuras nuevas en muros/columnas</label>
+            <label class="chk-chip"><input type="checkbox" class="chk-hallazgo" value="Daño en trabajos recién ejecutados" /> Daño en trabajos recién ejecutados</label>
+            <label class="chk-chip"><input type="checkbox" class="chk-hallazgo" value="Desprendimiento de friso o concreto" /> Desprendimiento de friso / concreto</label>
+            <label class="chk-chip"><input type="checkbox" class="chk-hallazgo" value="Servicios afectados (agua/luz/gas/ascensor)" /> Servicios (agua / luz / gas / ascensor)</label>
+            <label class="chk-chip"><input type="checkbox" class="chk-hallazgo" value="Novedad social / atención psicosocial" /> Novedad social / atención psicosocial</label>
+          </div>
+
+          <label class="urgente-box">
+            <input type="checkbox" id="repVisitaUrgente" />
+            <span>¿Requiere visita técnica / evaluación estructural urgente?</span>
+          </label>
+        </div>
+
+        <div class="seccion-tit">4. Observaciones / Reporte Puntual (Edificio, Casa o Servicio)</div>
+        <div class="campo">
+          <label for="repObservacion">Detalle Puntual o Novedad Relevante</label>
+          <textarea
+            id="repObservacion"
+            rows="4"
+            placeholder="Indica aquí si ocurrió algo puntual en un edificio, bloque, torre, casa o servicio (Ej. 'Bloque 4, Piso 2: fisura nueva en friso de pasillo y fuga en tubería de agua; resto del urbanismo sin novedad'). Si todo está sin novedad, puedes dejarlo breve o en blanco."
+          ></textarea>
+        </div>
+
+        <div class="campo">
+          <label for="repFotos">Evidencias Fotográficas (opcional, hasta 3 fotos)</label>
+          <input id="repFotos" type="file" accept="image/*" multiple style="width:100%;" />
+          <small style="display:block; margin-top:4px; color:var(--suave); font-size:0.75rem;">
+            Las imágenes se optimizan automáticamente antes de enviarse para facilitar la carga con datos móviles.
+          </small>
+          <div id="previewFotos" class="preview-fotos"></div>
+        </div>
+
+        <button type="submit" id="btnEnviarReporteSismo" class="btn-enviar">Enviar Reporte Inmediato</button>
+        <div id="boxErrorSismo" class="msg-error oculto"></div>
+      </form>
+
+      <div id="vistaConfirmacion" class="recibo-box oculto">
+        <div style="font-size:2.4rem; line-height:1;">✅</div>
+        <h2 style="margin:8px 0 4px; color:#15803d; font-size:1.2rem;">Reporte Registrado Exitosamente</h2>
+        <p style="margin:0; font-size:0.85rem; color:var(--suave);">
+          Tu reporte fue recibido en el consolidado oficial de la Fundación Venezuela Renace.
+        </p>
+        <div id="reciboCodigo" class="recibo-codigo">SIS-0000</div>
+        <div id="reciboResumen" class="recibo-resumen"></div>
+        <button type="button" id="btnEnviarOtro" class="btn-sec">Reportar Otra Obra / Urbanismo</button>
+      </div>
+    </div>
+
+    <div class="pie-inst">
+      Fundación Venezuela Renace · Canal de Reporte de Contingencia Sísmica
+    </div>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://mqryfxwjdagifgblrdgl.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_uW7lAiMWS2q78QYNrjJmFw_COcHMJES";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const ESTADOS_RESPALDO = [
+      ["AMAZONAS", "Amazonas"], ["ANZOATEGUI", "Anzoátegui"], ["APURE", "Apure"],
+      ["ARAGUA", "Aragua"], ["BARINAS", "Barinas"], ["BOLIVAR", "Bolívar"],
+      ["CARABOBO", "Carabobo"], ["CARACAS", "Caracas (Distrito Capital)"], ["COJEDES", "Cojedes"],
+      ["DELTA AMACURO", "Delta Amacuro"], ["FALCON", "Falcón"], ["GUARICO", "Guárico"],
+      ["LA GUAIRA", "La Guaira"], ["LARA", "Lara"], ["MERIDA", "Mérida"],
+      ["MIRANDA", "Miranda"], ["MONAGAS", "Monagas"], ["NUEVA ESPARTA", "Nueva Esparta"],
+      ["PORTUGUESA", "Portuguesa"], ["SUCRE", "Sucre"], ["TACHIRA", "Táchira"],
+      ["TRUJILLO", "Trujillo"], ["YARACUY", "Yaracuy"], ["ZULIA", "Zulia"]
+    ];
+
+    const ETIQUETAS_ESTATUS = {
+      SIN_NOVEDAD: "Sin Novedad",
+      NOVEDAD_LEVE: "Novedad Leve / Preventiva",
+      DANO_MODERADO: "Daño Moderado / Servicios",
+      DANO_GRAVE: "Daño Grave / Alerta Estructural"
+    };
+
+    const ETIQUETAS_TIPO = {
+      CONTRATISTA: "Empresa Contratista",
+      INSPECCION: "Gerencia Inspectora",
+      ENTE_ADSCRITO: "Ente Adscrito",
+      SUPERVISOR_FVR: "Supervisor FVR"
+    };
+
+    let geoMod = null;
+
+    function escaparHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function limpiarValorGeo(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      return s.includes("::") ? s.split("::").slice(1).join("::").trim() : s;
+    }
+
+    function sincronizarMunicipioYParroquia(mantenerMun = false, mantenerPar = false) {
+      const selEst = document.getElementById("repEstado");
+      const selMun = document.getElementById("repMunicipioSel");
+      const selPar = document.getElementById("repParroquiaSel");
+      if (!selEst || !selMun || !selPar || !geoMod) return;
+
+      const estV = selEst.value || "";
+      const prevMun = mantenerMun ? selMun.value : "";
+      const prevPar = mantenerPar ? selPar.value : "";
+
+      geoMod.poblarSelectMunicipiosVE(selMun, estV, prevMun, {
+        incluirTodos: true,
+        valorTodos: "",
+        etiquetaTodos: "— Selecciona el Municipio —",
+        etiquetaSinEstado: "Elige primero un estado",
+        deshabilitarSinEstado: true
+      });
+
+      geoMod.poblarSelectParroquiasVE(selPar, estV, selMun.value || "", prevPar, {
+        incluirTodos: true,
+        valorTodos: "",
+        etiquetaTodos: "— Selecciona la Parroquia (opcional) —",
+        etiquetaSinMunicipio: "Elige primero un municipio",
+        deshabilitarSinMunicipio: true
+      });
+    }
+
+    async function inicializarGeografia() {
+      const selEst = document.getElementById("repEstado");
+      const selMun = document.getElementById("repMunicipioSel");
+      const selPar = document.getElementById("repParroquiaSel");
+
+      try {
+        geoMod = await import("./ve-geo.js");
+        geoMod.poblarSelectEstadosVE(selEst, {
+          incluirTodos: true,
+          valorTodos: "",
+          etiquetaTodos: "— Selecciona el Estado —"
+        });
+        sincronizarMunicipioYParroquia(false, false);
+
+        selEst.addEventListener("change", () => sincronizarMunicipioYParroquia(false, false));
+        selMun.addEventListener("change", () => {
+          geoMod.poblarSelectParroquiasVE(selPar, selEst.value || "", selMun.value || "", "", {
+            incluirTodos: true,
+            valorTodos: "",
+            etiquetaTodos: "— Selecciona la Parroquia (opcional) —",
+            etiquetaSinMunicipio: "Elige primero un municipio",
+            deshabilitarSinMunicipio: true
+          });
+        });
+
+        window.addEventListener("fvr:geo-parroquias-listas", () => {
+          if (selEst.value && selMun.value) {
+            geoMod.poblarSelectParroquiasVE(selPar, selEst.value, selMun.value, selPar.value || "", {
+              incluirTodos: true,
+              valorTodos: "",
+              etiquetaTodos: "— Selecciona la Parroquia (opcional) —",
+              etiquetaSinMunicipio: "Elige primero un municipio",
+              deshabilitarSinMunicipio: true
+            });
+          }
+        });
+      } catch (err) {
+        console.warn("No se encontró ve-geo.js en este repositorio; usando respaldo de 24 estados:", err);
+        selEst.innerHTML =
+          `<option value="">— Selecciona el Estado —</option>` +
+          ESTADOS_RESPALDO.map(([k, lbl]) => `<option value="${k}">${escaparHtml(lbl)}</option>`).join("");
+        selMun.required = false;
+        selMun.innerHTML = `<option value="">Indícalo en Sector / Referencia</option>`;
+        selPar.innerHTML = `<option value="">Indícala en Sector / Referencia</option>`;
+      }
+    }
+
+    async function comprimirImagen(file, maxLado = 1280, calidad = 0.78) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let w = img.width;
+          let h = img.height;
+          if (w > maxLado || h > maxLado) {
+            if (w >= h) { h = Math.round((h * maxLado) / w); w = maxLado; }
+            else { w = Math.round((w * maxLado) / h); h = maxLado; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", calidad);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        };
+        img.src = url;
+      });
+    }
+
+    function actualizarEtiquetaEmpresa() {
+      const tipo = document.getElementById("repTipo").value;
+      const lbl = document.getElementById("lblEmpresa");
+      const inp = document.getElementById("repEmpresa");
+      if (tipo === "ENTE_ADSCRITO") {
+        lbl.textContent = "Nombre del Ente Adscrito *";
+        inp.placeholder = "Ej. Corporación Juntos Todo es Posible / GMBNBT / GMVB...";
+      } else if (tipo === "INSPECCION") {
+        lbl.textContent = "Nombre de la Gerencia Inspectora *";
+        inp.placeholder = "Ej. Nombre de la empresa o gerencia inspectora...";
+      } else if (tipo === "SUPERVISOR_FVR") {
+        lbl.textContent = "Dirección / Estado FVR *";
+        inp.placeholder = "Ej. Seguimiento y Control — Miranda";
+      } else {
+        lbl.textContent = "Nombre de la Empresa Contratista *";
+        inp.placeholder = "Ej. Constructora...";
+      }
+    }
+
+    function actualizarVistaSeveridad() {
+      const val = document.querySelector('input[name="estatus_general"]:checked')?.value || "SIN_NOVEDAD";
+      document.querySelectorAll("#grupoSeveridad .sev-opt").forEach((lbl) => {
+        const inp = lbl.querySelector("input");
+        lbl.className = "sev-opt" + (inp && inp.checked ? ` activa-${inp.value}` : "");
+      });
+      document.getElementById("bloqueHallazgos").classList.toggle("oculto", val === "SIN_NOVEDAD");
+      document.getElementById("repObservacion").required = (val === "DANO_MODERADO" || val === "DANO_GRAVE");
+    }
+
+    document.getElementById("repTipo").addEventListener("change", actualizarEtiquetaEmpresa);
+    document.querySelectorAll('input[name="estatus_general"]').forEach((r) => {
+      r.addEventListener("change", actualizarVistaSeveridad);
+    });
+
+    document.getElementById("repFotos").addEventListener("change", (e) => {
+      const prev = document.getElementById("previewFotos");
+      prev.innerHTML = "";
+      const archivos = Array.from(e.target.files || []).slice(0, 3);
+      for (const f of archivos) {
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(f);
+        prev.appendChild(img);
+      }
+    });
+
+    document.getElementById("formContingenciaSismo").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boxErr = document.getElementById("boxErrorSismo");
+      boxErr.classList.add("oculto");
+      boxErr.textContent = "";
+
+      const btn = document.getElementById("btnEnviarReporteSismo");
+      btn.disabled = true;
+      btn.textContent = "Enviando reporte...";
+
+      try {
+        const estado = document.getElementById("repEstado").value;
+        const muniVal = limpiarValorGeo(document.getElementById("repMunicipioSel").value);
+        const parVal = limpiarValorGeo(document.getElementById("repParroquiaSel").value);
+        const sectorVal = document.getElementById("repSector").value.trim();
+        const obraNombre = document.getElementById("repObraNombre").value.trim();
+
+        if (!estado || !obraNombre) {
+          throw new Error("Indica el estado y el nombre de la obra o urbanismo.");
+        }
+        if (geoMod && !muniVal) {
+          throw new Error("Selecciona el municipio correspondiente.");
+        }
+
+        const partesUbic = [muniVal, parVal].filter(Boolean);
+        let ubicacionDetalle = partesUbic.join(" / ");
+        if (sectorVal) {
+          ubicacionDetalle = ubicacionDetalle ? `${ubicacionDetalle} (${sectorVal})` : sectorVal;
+        }
+
+        const estatusGeneral = document.querySelector('input[name="estatus_general"]:checked')?.value || "SIN_NOVEDAD";
+        const hallazgos = estatusGeneral === "SIN_NOVEDAD"
+          ? []
+          : Array.from(document.querySelectorAll(".chk-hallazgo:checked")).map((c) => c.value);
+        const requiereVisita = estatusGeneral === "SIN_NOVEDAD"
+          ? false
+          : Boolean(document.getElementById("repVisitaUrgente").checked);
+
+        const archivos = Array.from(document.getElementById("repFotos").files || []).slice(0, 3);
+        const fotosSubidas = [];
+        for (let idx = 0; idx < archivos.length; idx++) {
+          const blob = await comprimirImagen(archivos[idx]);
+          const ruta = `sismo-2026/${Date.now()}_${idx + 1}.jpg`;
+          const { error: errUp } = await supabase.storage
+            .from("documentos-fvr")
+            .upload(ruta, blob, { contentType: "image/jpeg", upsert: false });
+          if (!errUp) {
+            const { data: pub } = supabase.storage.from("documentos-fvr").getPublicUrl(ruta);
+            if (pub?.publicUrl) {
+              fotosSubidas.push({ url: pub.publicUrl, nombre: archivos[idx].name || `foto_${idx + 1}.jpg` });
+            }
+          }
+        }
+
+        const codigoGen = `SIS-${new Date().toISOString().slice(5, 10).replace("-", "")}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+
+        const payload = {
+          codigo_reporte: codigoGen,
+          evento: "Réplica Sísmica M4.9 — 10 Dic 2026 (Seguimiento Post-24J)",
+          tipo_reportante: document.getElementById("repTipo").value,
+          empresa_nombre: document.getElementById("repEmpresa").value.trim(),
+          reportante_nombre: document.getElementById("repNombre").value.trim(),
+          reportante_telefono: document.getElementById("repTelefono").value.trim(),
+          estado_geografico: estado,
+          municipio_sector: ubicacionDetalle || null,
+          obra_id: null,
+          obra_nombre: obraNombre,
+          estatus_general: estatusGeneral,
+          hallazgos,
+          requiere_visita_urgente: requiereVisita,
+          observacion_puntual: document.getElementById("repObservacion").value.trim() || null,
+          fotos: fotosSubidas
+        };
+
+        const { error } = await supabase.from("reportes_contingencia_sismo").insert(payload);
+        if (error) throw error;
+
+        document.getElementById("reciboCodigo").textContent = codigoGen;
+        document.getElementById("reciboResumen").innerHTML = `
+          <div><strong>Obra / Urbanismo:</strong> ${escaparHtml(obraNombre)}</div>
+          <div><strong>Ubicación:</strong> ${escaparHtml(estado)}${ubicacionDetalle ? ` — ${escaparHtml(ubicacionDetalle)}` : ""}</div>
+          <div><strong>Reporta:</strong> ${escaparHtml(ETIQUETAS_TIPO[payload.tipo_reportante] || payload.tipo_reportante)} — ${escaparHtml(payload.empresa_nombre)}</div>
+          <div><strong>Contacto:</strong> ${escaparHtml(payload.reportante_nombre)} (${escaparHtml(payload.reportante_telefono)})</div>
+          <div><strong>Estatus General:</strong> ${escaparHtml(ETIQUETAS_ESTATUS[estatusGeneral] || estatusGeneral)}</div>
+          ${payload.observacion_puntual ? `<div><strong>Observación puntual:</strong> ${escaparHtml(payload.observacion_puntual)}</div>` : ""}
+          <div><strong>Fotos adjuntas:</strong> ${fotosSubidas.length}</div>
+          <div><strong>Fecha y Hora:</strong> ${new Date().toLocaleString("es-VE")}</div>
+        `;
+
+        document.getElementById("formContingenciaSismo").classList.add("oculto");
+        document.getElementById("vistaConfirmacion").classList.remove("oculto");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        boxErr.textContent = "No se pudo enviar el reporte: " + (err.message || "Verifica tu conexión e intenta de nuevo.");
+        boxErr.classList.remove("oculto");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Enviar Reporte Inmediato";
+      }
+    });
+
+    document.getElementById("btnEnviarOtro").addEventListener("click", () => {
+      document.getElementById("formContingenciaSismo").reset();
+      document.getElementById("previewFotos").innerHTML = "";
+      actualizarEtiquetaEmpresa();
+      actualizarVistaSeveridad();
+      sincronizarMunicipioYParroquia(false, false);
+      document.getElementById("vistaConfirmacion").classList.add("oculto");
+      document.getElementById("formContingenciaSismo").classList.remove("oculto");
+    });
+
+    inicializarGeografia();
+    actualizarEtiquetaEmpresa();
+    actualizarVistaSeveridad();
+  </script>
+</body>
+</html>
