@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reporte-fvr v2 -->
+<!-- reporte-fvr v3 (M4.3 + contraste header) -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -21,7 +21,7 @@
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: linear-gradient(180deg, #091d3c 0%, #0f2c59 250px, var(--fondo) 250px, var(--fondo) 100%);
+      background: var(--fondo);
       color: var(--texto);
       min-height: 100vh;
       padding-bottom: 36px;
@@ -31,10 +31,14 @@
       width: 100%;
       background: linear-gradient(90deg, #facc15 0%, #facc15 33.3%, #1e3a8a 33.3%, #1e3a8a 66.6%, #dc2626 66.6%, #dc2626 100%);
     }
+    .hero-banner {
+      background: linear-gradient(180deg, #091d3c 0%, #0f2c59 100%);
+      padding-bottom: 44px;
+    }
     .hero-top {
       max-width: 720px;
       margin: 0 auto;
-      padding: 18px 16px 14px;
+      padding: 18px 16px 12px;
       color: #ffffff;
       text-align: center;
     }
@@ -82,13 +86,15 @@
       margin: 0 auto;
       max-width: 600px;
       font-size: 0.85rem;
-      color: rgba(255, 255, 255, 0.88);
+      color: rgba(255, 255, 255, 0.94);
       line-height: 1.4;
     }
     .wrap {
       max-width: 720px;
-      margin: 10px auto 0;
+      margin: -28px auto 0;
       padding: 0 14px;
+      position: relative;
+      z-index: 2;
     }
     .card {
       background: var(--superficie);
@@ -328,19 +334,21 @@
 <body>
   <div class="cintillo-tricolor"></div>
 
+  <div class="hero-banner">
   <header class="hero-top">
     <div class="hero-logos">
       <img src="./logo-presidencia-blanco.png" alt="Despacho de la Presidencia" onerror="this.style.display='none'" />
       <img src="./logo-fvr-blanco.png" alt="Plan Venezuela Renace" onerror="this.style.display='none'" />
     </div>
     <div class="hero-inst">Fundación Venezuela Renace · Plan Venezuela Renace</div>
-    <span class="hero-badge">Contingencia Sísmica · Réplica M4.9 (10 Dic 2026)</span>
+    <span class="hero-badge">Contingencia Sísmica · Réplica M4.3 (10 Dic 2026)</span>
     <h1>Reporte Inmediato de Estatus de Obras y Urbanismos</h1>
     <p>
       Seguimiento de viviendas y edificaciones en recuperación post-24 de junio 2026.
       Aplica para <strong>Empresas Contratistas, Inspección, Entes Adscritos y Supervisores FVR</strong>.
     </p>
   </header>
+  </div>
 
   <main class="wrap">
     <div class="card">
@@ -764,7 +772,7 @@
 
         const payload = {
           codigo_reporte: codigoGen,
-          evento: "Réplica Sísmica M4.9 — 10 Dic 2026 (Seguimiento Post-24J)",
+          evento: "Réplica Sísmica M4.3 — 10 Dic 2026 (Seguimiento Post-24J)",
           tipo_reportante: document.getElementById("repTipo").value,
           empresa_nombre: document.getElementById("repEmpresa").value.trim(),
           reportante_nombre: document.getElementById("repNombre").value.trim(),
